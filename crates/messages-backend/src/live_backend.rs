@@ -2756,9 +2756,27 @@ impl BackendWorker {
                 touched_chat_ids,
             } => {
                 self.merge_synced_cloud_store(synced_store, &touched_chat_ids);
-                // Immediately continue with full incremental CloudKit sync on the media worker.
-                let _ = self.media_tx.send(MediaJob::CloudKitSyncFull {
-                    self_handle: self.self_handle.clone(),
+                if self.store.cloud_enrichment_version() < CLOUD_ENRICHMENT_VERSION {
+                    self.store.set_cloud_enrichment_version(CLOUD_ENRICHMENT_VERSION);
+                    self.mark_store_dirty();
+                }
+                // Continue with resumable page-by-page CloudKit sync so every page checkpoints
+                // its sync token to disk instead of losing progress if the user closes the app.
+                let chat_tokens = CHAT_MANATEE_ZONES
+                    .iter()
+                    .map(|z| ((*z).to_owned(), self.store.sync_token(z)))
+                    .collect();
+                let known_group_ids =
+                    collect_known_group_ids(&self.store, &self.cloud_chat_aliases.aliases);
+                let _ = self.media_tx.send(MediaJob::CloudKitSyncIncremental {
+                    msg_token: self.store.sync_token(MSG_ZONE),
+                    att_token: self.store.sync_token(ATTACHMENT_MANATEE_ZONE),
+                    chat_tokens,
+                    update_token: self.store.sync_token(MESSAGE_UPDATE_ZONE),
+                    known_chat_aliases: self.cloud_chat_aliases.aliases.clone(),
+                    aliases_backfilled: self.cloud_chat_aliases.backfill_complete,
+                    known_group_ids,
+                    allow_provisional_groups: self.cloudkit_chat_prefetch_failures >= 1,
                 });
             }
             BgResult::CloudKitFullDone {
@@ -10247,12 +10265,10 @@ impl BackendWorker {
         self.last_cloudkit_sync_at = Some(Instant::now());
 
         let msg_token = self.store.sync_token(MSG_ZONE);
-        let job = if self.store.cloud_enrichment_version() >= CLOUD_ENRICHMENT_VERSION
-            && msg_token.is_some()
-        {
-            // Steady-state incremental path: ZERO `store.json` re-read/fsync on startup;
-            // media worker fetches `messageManateeZone` FIRST page-by-page with fresh lazy
-            // `fetch_zone` keys and streams bounded deltas directly to `BackendWorker`.
+        let job = if self.store.cloud_enrichment_version() >= CLOUD_ENRICHMENT_VERSION {
+            // Resumable page-by-page incremental path (works both with and without an existing
+            // msg_token): streams bounded pages directly to `BackendWorker` and checkpoints the
+            // sync cursor to `store.json` after each page so closing the app never restarts from 0.
             let chat_tokens = CHAT_MANATEE_ZONES
                 .iter()
                 .map(|z| ((*z).to_owned(), self.store.sync_token(z)))
@@ -10272,14 +10288,8 @@ impl BackendWorker {
         } else {
             // Initial bootstrap / repair pass still uses full `LocalStore` snapshot on the worker.
             self.flush_store_now();
-            if self.store.cloud_enrichment_version() < CLOUD_ENRICHMENT_VERSION {
-                MediaJob::CloudKitSyncFast {
-                    self_handle: self.self_handle.clone(),
-                }
-            } else {
-                MediaJob::CloudKitSyncFull {
-                    self_handle: self.self_handle.clone(),
-                }
+            MediaJob::CloudKitSyncFast {
+                self_handle: self.self_handle.clone(),
             }
         };
         let _ = self.media_tx.send(job);
