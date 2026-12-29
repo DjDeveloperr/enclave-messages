@@ -46,6 +46,7 @@ fn new_message(s: &mut M, tx: &mut Tx) {
 }
 
 pub fn view(s: &M, cx: &mut Cx<M>) -> El {
+    let zoom = cx.apply_system_scale();
     let (w, h) = cx.window_size();
     let mut m = ShellMetrics::compute(w, h);
     m.sidebar_w = (w * 0.26).round().clamp(240., 300.);
@@ -70,9 +71,9 @@ pub fn view(s: &M, cx: &mut Cx<M>) -> El {
     t.reduced_motion = !policy.allows_decorative_animation();
     if !s.glass.clear_when_inactive(s.visible, !compositor) {
         if r > 0. {
-            s.glass.sync_panes(w, h, l, r, !dark);
+            s.glass.sync_panes_zoomed(w, h, l, r, zoom, !dark);
         } else {
-            s.glass.sync_sidebar(w, h, l, !dark);
+            s.glass.sync_sidebar_zoomed(w, h, l, zoom, !dark);
         }
     }
     let chrome = cx.chrome_insets();

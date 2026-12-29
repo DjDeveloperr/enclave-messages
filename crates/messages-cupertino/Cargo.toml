@@ -7,7 +7,7 @@ license.workspace = true
 default-run = "enclave-messages"
 
 [dependencies]
-cupertino-kit = { git = "https://github.com/DjDeveloperr/cupertino-kit", rev = "4546d7de15b2e02023fb5877b9122911862f7e14" }
+cupertino-kit = { git = "https://github.com/DjDeveloperr/cupertino-kit", rev = "188e98ec81ec7fa2c03ce85ceab5e9ab8cacb394" }
 rune = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790", features = ["tooling"] }
 messages-types = { workspace = true, default-features = false }
 messages-backend.workspace = true
