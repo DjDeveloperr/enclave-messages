@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use imsg::balloons::ParsedBalloon;
 use imsg::message_ops::{MessageEffect, Reaction, RichTextRun, UrlPreviewPayload};
 use imsg::store::{StoredAttachment, StoredEdit, StoredPeerDevice};
+#[cfg(feature = "rust-glass-compat")]
 use rust_glass::prelude::Rect;
 
 use crate::facetime::{FaceTimeCallInfo, FaceTimeCallPhase};
@@ -183,10 +184,12 @@ pub struct DoctorReport {
     pub pcs_messages3_present: bool,
 }
 
+#[cfg(feature = "rust-glass-compat")]
 /// Widget rectangle registry for deterministic Headless Visual QA interaction & assertions.
 #[derive(Clone, Debug, Default)]
 pub struct Marks(pub HashMap<String, Rect>);
 
+#[cfg(feature = "rust-glass-compat")]
 impl Marks {
     pub fn set(&mut self, name: impl Into<String>, rect: Rect) {
         self.0.insert(name.into(), rect);
@@ -372,6 +375,7 @@ pub struct UiState {
     pub drafts: HashMap<String, DraftState>,
     pub active_typers: HashMap<String, Vec<(String, u64)>>, // chat_id -> [(sender, expires_ms)]
     pub expanded_edit_guids: HashSet<String>,
+    #[cfg(feature = "rust-glass-compat")]
     pub active_tapback_target: Option<(String, Rect)>,
     pub lightbox_target: Option<(String, String, PathBuf)>, // (msg_guid, att_guid, path)
     pub group_info_open: bool,
@@ -410,6 +414,7 @@ pub struct UiState {
     pub active_facetime_call: Option<FaceTimeCallInfo>,
     pub incoming_facetime_call: Option<FaceTimeCallInfo>,
     pub last_facetime_link: Option<(String, Option<String>)>,
+    #[cfg(feature = "rust-glass-compat")]
     pub marks: Marks,
     /// Monotonic revision bumped whenever messages, attachments, chats, or contacts mutate
     /// (excludes ephemeral typing indicators so background typing never invalidates caches).
@@ -457,6 +462,7 @@ impl Default for UiState {
             drafts: HashMap::new(),
             active_typers: HashMap::new(),
             expanded_edit_guids: HashSet::new(),
+            #[cfg(feature = "rust-glass-compat")]
             active_tapback_target: None,
             lightbox_target: None,
             group_info_open: false,
@@ -495,6 +501,7 @@ impl Default for UiState {
             active_facetime_call: None,
             incoming_facetime_call: None,
             last_facetime_link: None,
+            #[cfg(feature = "rust-glass-compat")]
             marks: Marks::default(),
             data_revision: 0,
             global_snapshot_revision: 0,

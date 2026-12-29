@@ -32,4 +32,4 @@ pub use live_backend::{
     project_chat_summary, project_message_item, reduce_stored_reactions, resolve_state_dir,
     sanitize_filename, sanitize_message_id, save_downloaded_attachment,
 };
-pub use messages_types::{BackendCommand, BackendEvent, BackendHandle};
+pub use messages_types::{BackendCommand, BackendEvent, BackendHandle, UiWaker};

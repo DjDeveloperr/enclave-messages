@@ -1,5 +1,6 @@
 //! Visual theme, layout geometry, and material contract types.
 
+#[cfg(feature = "rust-glass-compat")]
 use rust_glass::prelude::{Color, Corner, Material};
 
 /// User-selected appearance preference.
@@ -41,6 +42,7 @@ pub enum QualityPreset {
     ReducedTransparency,
 }
 
+#[cfg(feature = "rust-glass-compat")]
 /// Complete semantic color and geometry token palette for one theme polarity & visual style.
 #[derive(Clone, Copy, Debug)]
 pub struct ThemeTokens {
@@ -105,6 +107,7 @@ pub struct ThemeTokens {
     pub pill_radius: f32,
 }
 
+#[cfg(feature = "rust-glass-compat")]
 impl ThemeTokens {
     /// Returns `true` when the active visual style is the non-glass Native Flat preset.
     #[inline]
@@ -165,6 +168,7 @@ impl ThemeTokens {
     }
 }
 
+#[cfg(feature = "rust-glass-compat")]
 /// Pre-tuned `rust-glass` [`Material`] recipes for all chrome and overlay surfaces.
 #[derive(Clone, Copy, Debug)]
 pub struct GlassPresets {

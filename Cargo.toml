@@ -9,6 +9,7 @@ members = [
     "crates/messages-sidebar-modals",
     "crates/messages-timeline-composer",
     "crates/enclave-messages",
+    "crates/messages-cupertino",
 ]
 
 [workspace.package]
@@ -22,7 +23,7 @@ rust-glass = { git = "https://github.com/AxxzyWasTaken/rust-glass.git", rev = "e
 imsg = { git = "https://github.com/AxxzyWasTaken/enclave-imsg.git", rev = "ee04d9ccb8cf13cc38aaf74d8308f7f3939274a9" }
 enclave-media = { path = "crates/enclave-media" }
 enclave-facetime = { path = "crates/enclave-facetime" }
-messages-types = { path = "crates/messages-types" }
+messages-types = { path = "crates/messages-types", default-features = false }
 messages-theme = { path = "crates/messages-theme" }
 messages-backend = { path = "crates/messages-backend" }
 messages-sidebar-modals = { path = "crates/messages-sidebar-modals" }
@@ -40,6 +41,11 @@ log = "0.4"
 env_logger = "0.11"
 
 [patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "c7334ad92ccd848688370863d20e89cd46e67790" }
 quinn = { path = "crates/enclave-facetime/vendor/quinn/quinn" }
 quinn-proto = { path = "crates/enclave-facetime/vendor/quinn/quinn-proto" }
 quinn-udp = { path = "crates/enclave-facetime/vendor/quinn/quinn-udp" }

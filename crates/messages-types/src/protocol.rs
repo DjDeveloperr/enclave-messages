@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use imsg::message_ops::{MessageEffect, Reaction, RichTextRun};
 use imsg::store::{StoredCapabilities, StoredPeerDevice};
@@ -487,6 +488,23 @@ pub enum BackendEvent {
         site_name: Option<String>,
         image_path: Option<PathBuf>,
     },
+}
+
+/// Requests a UI event loop iteration from a backend worker thread.
+///
+/// The callback should schedule a repaint or post a wake event and return promptly.
+/// Drain [`BackendHandle::try_recv`] on the UI thread, since wakes may be coalesced.
+#[derive(Clone)]
+pub struct UiWaker(Arc<dyn Fn() + Send + Sync>);
+
+impl UiWaker {
+    pub fn new(wake: impl Fn() + Send + Sync + 'static) -> Self {
+        Self(Arc::new(wake))
+    }
+
+    pub fn wake(&self) {
+        (self.0)();
+    }
 }
 
 /// Non-blocking handle linking the UI thread to either a live `imsg` backend or [`crate::MockBackend`].

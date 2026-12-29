@@ -72,7 +72,7 @@ BIN_SRC="$TARGET_DIR/release/enclave-messages"
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
     echo "==> Building enclave-messages (release)..."
-    (cd "$SCRIPT_DIR" && cargo build --release -p enclave-messages)
+    (cd "$SCRIPT_DIR" && cargo build --locked --release -p messages-cupertino --bin enclave-messages)
 else
     echo "==> Skipping cargo build (--skip-build / SKIP_BUILD=1)"
 fi

@@ -5,8 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+rust-glass-compat = ["dep:rust-glass"]
+
 [dependencies]
-rust-glass.workspace = true
+rust-glass = { workspace = true, optional = true }
 imsg.workspace = true
 serde.workspace = true
 crossbeam-channel.workspace = true

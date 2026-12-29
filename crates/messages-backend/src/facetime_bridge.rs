@@ -42,13 +42,12 @@ use imsg::facetime::{
 use imsg::messages::{BValue, DeviceTarget, write_bplist};
 use messages_types::{
     BackendEvent, FaceTimeCallDirection, FaceTimeCallInfo, FaceTimeCallKind, FaceTimeCallPhase,
-    FaceTimeVideoFrame, normalize_handle, pretty_handle,
+    FaceTimeVideoFrame, UiWaker, normalize_handle, pretty_handle,
 };
 use p256::PublicKey as P256PublicKey;
 use p256::elliptic_curve::sec1::ToEncodedPoint;
 use prost::Message as _;
 use rand::RngCore;
-use rust_glass::Waker;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::diagnostics::guid_prefix;
@@ -342,7 +341,7 @@ fn to_ft_video_codec(codec: MediaVideoCodec) -> FtVideoCodec {
     }
 }
 
-fn emit_ui_event(event_tx: &Sender<BackendEvent>, waker: Option<&Waker>, ev: BackendEvent) {
+fn emit_ui_event(event_tx: &Sender<BackendEvent>, waker: Option<&UiWaker>, ev: BackendEvent) {
     let _ = event_tx.send(ev);
     if let Some(w) = waker {
         w.wake();
@@ -578,7 +577,7 @@ impl LocalVideoMediaHandle {
         call_uuid: String,
         media_cmd_tx: Sender<MediaCommand>,
         event_tx: Sender<BackendEvent>,
-        waker: Option<Waker>,
+        waker: Option<UiWaker>,
     ) -> Result<Self, String> {
         // Disable CPU-side preview mirroring here because `facetime_ui.rs` mirrors the
         // local self-view PiP on the GPU via `mirrored_uv(...)` (matching MockBackend).
@@ -776,7 +775,7 @@ impl RemoteVideoMediaHandle {
         rtp_timestamp: u32,
         annex_b: Vec<u8>,
         event_tx: &Sender<BackendEvent>,
-        waker: Option<&Waker>,
+        waker: Option<&UiWaker>,
     ) {
         let target_codec = to_media_video_codec(codec);
         if self.decoder.is_none() || self.codec != Some(target_codec) {
@@ -1132,7 +1131,7 @@ struct ActiveCallState {
     audio_media: Option<AudioMediaHandle>,
     local_video_media: Option<LocalVideoMediaHandle>,
     event_tx: Sender<BackendEvent>,
-    waker: Option<Waker>,
+    waker: Option<UiWaker>,
     hardware_media_enabled: bool,
 }
 
@@ -1460,7 +1459,7 @@ impl FaceTimeBridge {
         targets: Vec<DeviceTarget>,
         ngm_signing_key: [u8; 32],
         event_tx: Sender<BackendEvent>,
-        waker: Option<Waker>,
+        waker: Option<UiWaker>,
     ) -> Vec<FaceTimeAction> {
         if self.active_call.is_some() {
             return vec![FaceTimeAction::Emit(BackendEvent::Toast {
@@ -1558,7 +1557,7 @@ impl FaceTimeBridge {
         targets: Vec<DeviceTarget>,
         ngm_signing_key: [u8; 32],
         event_tx: Sender<BackendEvent>,
-        waker: Option<Waker>,
+        waker: Option<UiWaker>,
     ) -> Vec<FaceTimeAction> {
         let Some(incoming) = self
             .incoming_call
@@ -3113,7 +3112,7 @@ fn spawn_session_event_router(
     sinks: Arc<Mutex<LiveMediaSinks>>,
     metrics: Arc<FaceTimeBridgeMetrics>,
     event_tx: Sender<BackendEvent>,
-    waker: Option<Waker>,
+    waker: Option<UiWaker>,
     signal_tx: Sender<(String, FaceTimeSessionSignal)>,
     worker_waker: Option<EventFdWaker>,
 ) -> Option<JoinHandle<()>> {

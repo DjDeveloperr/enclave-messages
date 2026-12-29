@@ -7,7 +7,6 @@ license.workspace = true
 
 [dependencies]
 messages-types.workspace = true
-rust-glass.workspace = true
 imsg.workspace = true
 enclave-facetime.workspace = true
 enclave-media.workspace = true

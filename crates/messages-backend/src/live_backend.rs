@@ -81,10 +81,9 @@ use messages_types::{
     ActiveReaction, BackendCommand, BackendEvent, BackendHandle, ChatSummary, ConnectionState,
     ContactEntry, DeliveryStatus, DoctorReport, EncryptionTier, EscrowDeviceSummary,
     FaceTimeCallKind, MessageItem, OutgoingAttachment, ReachabilityState, ReceiptKind,
-    SendMessageReq, ServiceType, SetupStep, SmsForwardingStatus, extract_core_guid,
+    SendMessageReq, ServiceType, SetupStep, SmsForwardingStatus, UiWaker, extract_core_guid,
     normalize_handle, preview_for_message, read_bounded_stdout_with_timeout,
 };
-use rust_glass::Waker;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zeroize::Zeroize as _;
@@ -449,17 +448,18 @@ pub struct LiveImsgBackend {
 
 impl LiveImsgBackend {
     /// Start the live backend using the default `imsg` state directory (`~/.local/share/imsg`).
-    pub fn new(waker: Option<Waker>) -> Self {
+    pub fn new(waker: Option<UiWaker>) -> Self {
         Self::start(None, waker)
     }
 
     /// Start the live backend pinned to an explicit state directory.
-    pub fn with_state_dir(state_dir: PathBuf, waker: Option<Waker>) -> Self {
+    pub fn with_state_dir(state_dir: PathBuf, waker: Option<UiWaker>) -> Self {
         Self::start(Some(state_dir), waker)
     }
 
-    /// Start the live backend with an optional explicit state directory override and UI [`Waker`].
-    pub fn start(state_dir_override: Option<PathBuf>, waker: Option<Waker>) -> Self {
+    /// Start the live backend with an optional state directory override and event-loop waker.
+    /// Without a [`UiWaker`], the caller must poll [`BackendHandle::try_recv`].
+    pub fn start(state_dir_override: Option<PathBuf>, waker: Option<UiWaker>) -> Self {
         let state_dir = resolve_state_dir(state_dir_override);
         let (cmd_tx, cmd_rx) = unbounded();
         let (event_tx, event_rx) = unbounded();
@@ -993,7 +993,7 @@ struct BackendWorker {
     att_dir: PathBuf,
     cmd_rx: Receiver<WorkerMsg>,
     event_tx: Sender<BackendEvent>,
-    waker: Option<Waker>,
+    waker: Option<UiWaker>,
     worker_waker: Option<EventFdWaker>,
 
     bg_tx: Sender<BgResult>,
@@ -1140,7 +1140,7 @@ impl BackendWorker {
         state_dir: PathBuf,
         cmd_rx: Receiver<WorkerMsg>,
         event_tx: Sender<BackendEvent>,
-        waker: Option<Waker>,
+        waker: Option<UiWaker>,
     ) -> Self {
         Self::new_with_waker(
             state_dir,
@@ -1155,7 +1155,7 @@ impl BackendWorker {
         state_dir: PathBuf,
         cmd_rx: Receiver<WorkerMsg>,
         event_tx: Sender<BackendEvent>,
-        waker: Option<Waker>,
+        waker: Option<UiWaker>,
         worker_waker: Option<EventFdWaker>,
     ) -> Self {
         let _ = ensure_dir_0700(&state_dir);
@@ -13507,7 +13507,7 @@ fn run_cloudkit_media_worker(
     bg_tx: Sender<BgResult>,
     ck_sync_tx: Sender<BgResult>,
     event_tx: Sender<BackendEvent>,
-    waker: Option<Waker>,
+    waker: Option<UiWaker>,
     worker_waker: Option<EventFdWaker>,
 ) {
     let mut cached: Option<CachedCloudKitSession> = None;
@@ -15944,27 +15944,24 @@ mod tests {
         assert!(report.pq3_fingerprint.is_none());
         assert!(report.live_ids_verified.is_none());
 
-        // Start LiveImsgBackend against empty state dir and confirm InitialSnapshot arrives immediately.
-        let backend = LiveImsgBackend::with_state_dir(dir.clone(), None);
-        let deadline = Instant::now() + Duration::from_secs(3);
-        let mut snapshot = None;
-        while Instant::now() < deadline {
-            if let Some(ev) = backend.try_recv() {
-                if let BackendEvent::InitialSnapshot {
-                    chats,
-                    connection,
-                    doctor,
-                    ..
-                } = ev
-                {
-                    snapshot = Some((chats, connection, doctor));
-                    break;
-                }
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
-
-        let (chats, connection, doc) = snapshot.expect("InitialSnapshot received promptly");
+        // The first wake must find the snapshot already queued, without polling.
+        let (wake_tx, wake_rx) = bounded(1);
+        let waker = UiWaker::new(move || {
+            let _ = wake_tx.try_send(());
+        });
+        let backend = LiveImsgBackend::with_state_dir(dir.clone(), Some(waker));
+        wake_rx
+            .recv_timeout(Duration::from_secs(3))
+            .expect("worker woke UI for initial snapshot");
+        let Some(BackendEvent::InitialSnapshot {
+            chats,
+            connection,
+            doctor: doc,
+            ..
+        }) = backend.try_recv()
+        else {
+            panic!("expected initial snapshot on first wake");
+        };
         assert!(chats.is_empty());
         assert!(matches!(
             connection,

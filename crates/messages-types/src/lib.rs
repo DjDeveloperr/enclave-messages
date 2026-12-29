@@ -1,4 +1,7 @@
-//! Frozen shared type contracts and deterministic [`MockBackend`] for Enclave.
+//! Shared backend and UI contracts and deterministic [`MockBackend`] for Enclave.
+//!
+//! Only the legacy UI needs `rust-glass-compat`. It adds widget marks and tapback
+//! geometry to [`UiState`] and exposes the renderer's palette and materials.
 
 pub mod clipboard;
 pub mod facetime;
@@ -27,14 +30,19 @@ pub use mock::{
 pub use protocol::{
     ATTACHMENT_PROGRESS_EVICTED, BackendCommand, BackendEvent, BackendHandle, ConnectionState,
     EscrowDeviceSummary, OutgoingAttachment, ReachabilityState, ReceiptKind, SendMessageReq,
-    ServiceType, SetupStep, SmsForwardingStatus,
+    ServiceType, SetupStep, SmsForwardingStatus, UiWaker,
 };
 pub use state::{
     ActiveReaction, ChatSummary, ClusterPos, ContactEntry, DeliveryStatus, DoctorReport,
-    DraftState, EncryptionTier, Marks, MessageItem, NEW_CHAT_DRAFT_KEY, TimelineRow, UiState,
+    DraftState, EncryptionTier, MessageItem, NEW_CHAT_DRAFT_KEY, TimelineRow, UiState,
     extract_core_guid, normalize_handle, pretty_handle, preview_for_message,
 };
-pub use theme::{AppearanceMode, GlassPresets, QualityPreset, ThemeTokens};
+pub use theme::{AppearanceMode, QualityPreset};
+
+#[cfg(feature = "rust-glass-compat")]
+pub use state::Marks;
+#[cfg(feature = "rust-glass-compat")]
+pub use theme::{GlassPresets, ThemeTokens};
 
 #[cfg(test)]
 mod tests {

@@ -21,7 +21,7 @@ use messages_timeline_composer::{
 };
 use messages_types::{
     AppearanceMode, BackendCommand, BackendEvent, BackendHandle, ConnectionState, MessageItem,
-    MockBackend, ParsedBalloon, QualityPreset, UiState, extract_core_guid,
+    MockBackend, ParsedBalloon, QualityPreset, UiState, UiWaker, extract_core_guid,
 };
 use rust_glass::App;
 use rust_glass::app::FrameInfo;
@@ -805,7 +805,8 @@ impl App for EnclaveApp {
             if let BackendSlot::PendingLive(dir_override) =
                 std::mem::replace(&mut self.backend, BackendSlot::PendingLive(None))
             {
-                let live = LiveImsgBackend::start(dir_override, waker);
+                let ui_waker = waker.map(|window| UiWaker::new(move || window.wake()));
+                let live = LiveImsgBackend::start(dir_override, ui_waker);
                 let dir = live.state_dir().to_path_buf();
                 let prefs = load_ui_prefs(&dir);
                 prefs.apply_to_ui_state(&mut self.state);

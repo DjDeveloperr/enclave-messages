@@ -72,8 +72,8 @@ impl MockBackend {
         let alice_photo_path = asset_dir.join("sunset_sky.png");
         let group_photo_path = asset_dir.join("coast_overlook.png");
 
-        let _ = write_demo_png(&alice_photo_path, 280, 200, false);
-        let _ = write_demo_png(&group_photo_path, 280, 180, true);
+        let _ = std::fs::write(&alice_photo_path, include_bytes!("../fixtures/sunset.png"));
+        let _ = std::fs::write(&group_photo_path, include_bytes!("../fixtures/overlook.png"));
 
         let contacts = build_mock_contacts();
         let (chats, messages) = build_mock_chats_and_messages(

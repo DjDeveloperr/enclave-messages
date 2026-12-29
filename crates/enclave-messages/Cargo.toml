@@ -1,12 +1,12 @@
 [package]
-name = "enclave-messages"
+name = "enclave-messages-legacy"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-messages-types.workspace = true
+messages-types = { workspace = true, features = ["rust-glass-compat"] }
 messages-theme.workspace = true
 messages-backend.workspace = true
 messages-sidebar-modals.workspace = true

@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-messages-types.workspace = true
+messages-types = { workspace = true, features = ["rust-glass-compat"] }
 rust-glass.workspace = true
 zeno.workspace = true
 image.workspace = true
