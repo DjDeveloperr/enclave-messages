@@ -78,6 +78,9 @@ pub fn view(s: &M, cx: &mut Cx<M>) -> El {
     }
     let chrome = cx.chrome_insets();
     let mut stage = col().w_full().h_full();
+    if !left {
+        stage = stage.child(window_controls_bar(cx, s.focused, t).fill(t.glass.bar));
+    }
     if s.ui.composing_new_chat {
         stage = stage.child(composer::recipients(s, t, m.sidebar_overlay));
     } else if let Some(c) = s.ui.active_chat() {
@@ -120,7 +123,7 @@ pub fn view(s: &M, cx: &mut Cx<M>) -> El {
     }
     let mut root = split_shell(
         m,
-        left.then(|| sidebar::pane(s, m.sidebar_w, chrome.leading, t)),
+        left.then(|| sidebar::pane(s, m.sidebar_w, window_controls_bar(cx, s.focused, t), t)),
         stage,
         right.then(|| sheets::inspector(s, chrome.trailing, t)),
         t,
@@ -148,7 +151,7 @@ pub fn view(s: &M, cx: &mut Cx<M>) -> El {
                 .raise(),
         );
     }
-    root
+    full_size_window(cx, root, t)
 }
 
 fn back(t: Theme) -> El {

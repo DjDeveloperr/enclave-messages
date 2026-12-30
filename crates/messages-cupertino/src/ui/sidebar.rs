@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn pane(s: &M, w: f32, leading: f32, t: Theme) -> El {
+pub fn pane(s: &M, w: f32, controls: El, t: Theme) -> El {
     let header = row()
         .w_full()
         .center_y()
@@ -19,7 +19,8 @@ pub fn pane(s: &M, w: f32, leading: f32, t: Theme) -> El {
     let mut pane = col()
         .w_full()
         .h_full()
-        .child(window_titlebar_drag_area(52., header).pl(leading))
+        .child(controls)
+        .child(window_titlebar_drag_area(38., header))
         .child(
             col()
                 .w_full()

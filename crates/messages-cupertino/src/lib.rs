@@ -3,10 +3,10 @@ mod media;
 mod model;
 mod ui;
 
-use cupertino_kit::{CupertinoAppExt, theme};
+use cupertino_kit::{CupertinoAppExt, full_size_titlebar, theme};
 use messages_backend as backend;
 use model::Messages;
-use rune::{App, AppSpec, Titlebar};
+use rune::{App, AppSpec};
 use std::{path::PathBuf, process::ExitCode};
 
 #[derive(Default)]
@@ -164,7 +164,7 @@ fn window() -> App<Messages> {
     })
     .cupertino_low_power()
     .transparent(true)
-    .titlebar(Titlebar::new(52.))
+    .titlebar(full_size_titlebar(52.))
     .on_focus(|s, focus, _| {
         s.focused = focus;
         s.activity_changed();
